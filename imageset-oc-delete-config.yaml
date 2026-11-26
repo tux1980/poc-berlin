@@ -5,4 +5,4 @@ delete:
     channels:
       - name: stable-4.22
         minVersion: 4.22.12
-        maxVersion: 4.22.12
+        maxVersion: 4.22.21

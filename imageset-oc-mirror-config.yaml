@@ -5,7 +5,7 @@ mirror:
     graph: true
     channels:
       - name: stable-4.22
-        minVersion: 4.22.18
+        minVersion: 4.22.22
         #maxVersion: 4.22.20
 
   operators:
@@ -31,6 +31,7 @@ mirror:
         - name: loki-operator
         - name: sriov-network-operator
         - name: metallb-operator
+        - name: lvms-operator
 
 #    - catalog: registry.redhat.io/redhat/community-operator-index:v4.22
 #      packages:

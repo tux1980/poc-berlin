@@ -27,7 +27,10 @@ day2/htpasswd
 # Temp Stuff und co.
 data/
 installer/
-day2/virtualization/
+day2/virtualization/images/
+day2/virtualization/iso/
+day2/virtualization/manifests/virtctl.tar.gz
+
 
 # Sensitive Manifeste
 day2/bmh-redfish.yaml

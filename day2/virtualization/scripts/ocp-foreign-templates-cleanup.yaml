@@ -1,0 +1,55 @@
+---
+- name: cleanup foreign templates and image resources
+  hosts: localhost
+  gather_facts: false
+
+  vars:
+    image_namespace: "openshift-virtualization-os-images"
+    template_namespace: "openshift"
+    managed_os_regex: "debian-12|freebsd-15\\.1|ubuntu-22\\.04|opensuse-15\\.6"
+
+  tasks:
+
+    - name: delete generated foreign OS templates
+      shell: |
+        oc get template -n {{ template_namespace }} -o name | \
+          grep -E "{{ managed_os_regex }}" | \
+          xargs -r oc delete -n {{ template_namespace }}
+      register: tmpl_del
+      changed_when: tmpl_del.stdout != ""
+
+    - name: delete foreign OS DataSources
+      shell: |
+        oc delete datasource \
+          ubuntu-22.04 \
+          debian-12 \
+          opensuse-15.6 \
+          freebsd-15.1 \
+          -n {{ image_namespace }} --ignore-not-found
+      register: ds_del
+      changed_when: "'deleted' in ds_del.stdout"
+
+    - name: delete foreign OS DataVolumes and backing PVCs
+      shell: |
+        oc delete dv \
+          ubuntu-22.04 \
+          debian-12 \
+          opensuse-15.6 \
+          freebsd-15.1 \
+          -n {{ image_namespace }} --ignore-not-found
+      register: dv_del
+      changed_when: "'deleted' in dv_del.stdout"
+
+    - name: verify cleanup
+      shell: |
+        echo "=== Remaining Templates ==="
+        oc get template -n {{ template_namespace }} | grep -E "{{ managed_os_regex }}" || echo "None (Clean)"
+
+        echo "=== Remaining Storage/DataSources ==="
+        oc get dv,pvc,datasource -n {{ image_namespace }} | grep -E "ubuntu-22.04|debian-12|opensuse-15.6|freebsd-15.1" || echo "None (Clean)"
+      register: verify_output
+      changed_when: false
+
+    - name: display verification summary
+      debug:
+        var: verify_output.stdout_lines

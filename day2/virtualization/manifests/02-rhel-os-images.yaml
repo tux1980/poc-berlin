@@ -1,0 +1,61 @@
+apiVersion: cdi.kubevirt.io/v1beta1
+kind: DataVolume
+metadata:
+  name: rhel8
+  namespace: openshift-virtualization-os-images
+spec:
+  source:
+    registry:
+      url: "docker://storm4.ocp.berlin.test:5000/openshift/release/rhel8-guest:latest"
+  pvc:
+    accessModes:
+      - ReadWriteMany
+    storageClassName: netapp-nfs
+    resources:
+      requests:
+        storage: 30Gi
+---
+apiVersion: cdi.kubevirt.io/v1beta1
+kind: DataVolume
+metadata:
+  name: rhel9
+  namespace: openshift-virtualization-os-images
+spec:
+  source:
+    registry:
+      url: "docker://storm4.ocp.berlin.test:5000/openshift/release/rhel9-guest:latest"
+  pvc:
+    accessModes:
+      - ReadWriteMany
+    storageClassName: netapp-nfs
+    resources:
+      requests:
+        storage: 30Gi
+---
+apiVersion: cdi.kubevirt.io/v1beta1
+kind: DataVolume
+metadata:
+  name: rhel10
+  namespace: openshift-virtualization-os-images
+spec:
+  source:
+    registry:
+      url: "docker://storm4.ocp.berlin.test:5000/openshift/release/rhel10-guest:latest"
+  pvc:
+    accessModes:
+      - ReadWriteMany
+    storageClassName: netapp-nfs
+    resources:
+      requests:
+        storage: 30Gi
+---
+apiVersion: cdi.kubevirt.io/v1beta1
+kind: DataSource
+metadata:
+  name: rhel10
+  namespace: openshift-virtualization-os-images
+spec:
+  source:
+    pvc:
+      name: rhel10
+      namespace: openshift-virtualization-os-images

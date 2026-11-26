@@ -1,0 +1,146 @@
+# Windows Server 2025
+---
+apiVersion: cdi.kubevirt.io/v1beta1
+kind: DataVolume
+metadata:
+  name: win2k25
+  namespace: openshift-virtualization-os-images
+  annotations:
+    cdi.kubevirt.io/storage.bind.immediate.requested: 'true'
+spec:
+  source:
+    registry:
+      url: 'docker://storm4.ocp.berlin.test:5000/openshift/release/win2k25-guest:latest'
+  storage:
+    resources:
+      requests:
+        storage: 64Gi
+---
+apiVersion: cdi.kubevirt.io/v1beta1
+kind: DataSource
+metadata:
+  name: win2k25
+  namespace: openshift-virtualization-os-images
+spec:
+  source:
+    pvc:
+      name: win2k25
+      namespace: openshift-virtualization-os-images
+
+# Windows Server 2022
+---
+apiVersion: cdi.kubevirt.io/v1beta1
+kind: DataVolume
+metadata:
+  name: win2k22
+  namespace: openshift-virtualization-os-images
+  annotations:
+    cdi.kubevirt.io/storage.bind.immediate.requested: 'true'
+spec:
+  source:
+    registry:
+      url: 'docker://storm4.ocp.berlin.test:5000/openshift/release/win2k22-guest:latest'
+  storage:
+    resources:
+      requests:
+        storage: 64Gi
+---
+apiVersion: cdi.kubevirt.io/v1beta1
+kind: DataSource
+metadata:
+  name: win2k22
+  namespace: openshift-virtualization-os-images
+spec:
+  source:
+    pvc:
+      name: win2k22
+      namespace: openshift-virtualization-os-images
+
+# Windows Server 2019
+---
+apiVersion: cdi.kubevirt.io/v1beta1
+kind: DataVolume
+metadata:
+  name: win2k19
+  namespace: openshift-virtualization-os-images
+  annotations:
+    cdi.kubevirt.io/storage.bind.immediate.requested: 'true'
+spec:
+  source:
+    registry:
+      url: 'docker://storm4.ocp.berlin.test:5000/openshift/release/win2k19-guest:latest'
+  storage:
+    resources:
+      requests:
+        storage: 64Gi
+---
+apiVersion: cdi.kubevirt.io/v1beta1
+kind: DataSource
+metadata:
+  name: win2k19
+  namespace: openshift-virtualization-os-images
+spec:
+  source:
+    pvc:
+      name: win2k19
+      namespace: openshift-virtualization-os-images
+
+# Windows 10
+---
+apiVersion: cdi.kubevirt.io/v1beta1
+kind: DataVolume
+metadata:
+  name: win10
+  namespace: openshift-virtualization-os-images
+  annotations:
+    cdi.kubevirt.io/storage.bind.immediate.requested: 'true'
+spec:
+  source:
+    registry:
+      url: 'docker://storm4.ocp.berlin.test:5000/openshift/release/win10-guest:latest'
+  storage:
+    resources:
+      requests:
+        storage: 64Gi
+---
+apiVersion: cdi.kubevirt.io/v1beta1
+kind: DataSource
+metadata:
+  name: win10
+  namespace: openshift-virtualization-os-images
+spec:
+  source:
+    pvc:
+      name: win10
+      namespace: openshift-virtualization-os-images
+
+# Windows 11
+---
+apiVersion: cdi.kubevirt.io/v1beta1
+kind: DataVolume
+metadata:
+  name: win11
+  namespace: openshift-virtualization-os-images
+  annotations:
+    cdi.kubevirt.io/storage.bind.immediate.requested: 'true'
+    cdi.kubevirt.io/storage.importer.limits.memory: '8Gi'
+    cdi.kubevirt.io/storage.importer.requests.memory: '1Gi'
+spec:
+  source:
+    registry:
+      url: 'docker://storm4.ocp.berlin.test:5000/openshift/release/win11-guest:latest'
+  storage:
+    resources:
+      requests:
+        storage: 64Gi
+---
+apiVersion: cdi.kubevirt.io/v1beta1
+kind: DataSource
+metadata:
+  name: win11
+  namespace: openshift-virtualization-os-images
+spec:
+  source:
+    pvc:
+      name: win11
+      namespace: openshift-virtualization-os-images

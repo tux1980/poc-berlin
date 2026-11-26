@@ -1,0 +1,232 @@
+---
+- name: deploy foreign os templates and local containerdisks
+  hosts: localhost
+  gather_facts: false
+
+  vars:
+    local_registry: "storm4.ocp.berlin.test:5000/openshift/release"
+    image_ns: "openshift-virtualization-os-images"
+    template_ns: "openshift"
+
+  tasks:
+
+    - name: "create subscribed RHEL templates with admin ssh keys injected"
+      shell: |
+          WORK_DIR=$(mktemp -d)
+          cd $WORK_DIR
+          for n in `oc get template -n {{ template_ns }} | grep ^rhel | awk '{print $1}' | grep -v "\\-subscribed$"`; do
+            oc get template -n {{ template_ns }} $n-subscribed && echo "Skipping $n as already existing..." && continue
+            oc get template -n {{ template_ns }} $n -o yaml > $n-subscribed.yaml
+            sed -i -e 's/chpasswd: { expire: False }/chpasswd: { expire: False }\n              timezone: Europe/Berlin\n              locale: de_DE.UTF-8\n              keyboard:\n                layout: de\n                model: pc105\n                variant: nodeadkeys\n              rh_subscription: {activation-key: "{{ subscription_key }}", org: "{{ subscription_org }}"}\n              packages: ["qemu-guest-agent","dnf-automatic"]\n              runcmd: ["systemctl enable --now dnf-automatic-install.timer","systemctl enable --now qemu-guest-agent"]/' \
+                   -e "s|^        volumes:$|        accessCredentials:\n{% for pubkeyname in ([lookup('file', lookup('env','HOME') + '/.ssh/id_rsa.pub') | trim] + additional_sshkeys | default([])) | map('regex_replace', '@|_|\.', '-') | map('split', ' ') | map(attribute=2) | list %}          - sshPublicKey:\n              propagationMethod:\n                configDrive: {}\n              source:\n                secret:\n                  secretName: pubkey-{{ pubkeyname }}\n{% endfor %}        volumes:|" \
+                   -e "s|cloudInitNoCloud:|cloudInitConfigDrive:|" \
+                   -e "s/$n/$n-subscribed/" \
+                   -e "s/\/display-name: /\/display-name: Subscribed /" \
+                $n-subscribed.yaml
+            oc apply -f $n-subscribed.yaml
+          done
+          rm -rf $WORK_DIR
+      when:
+        - subscription_key is defined
+        - subscription_org is defined
+
+    - name: create single server-small template for debian-12, freebsd-15.1, ubuntu-22.04, and opensuse-15.6
+      shell: |
+          WORK_DIR=$(mktemp -d)
+          cd $WORK_DIR
+          curl -sL https://github.com/kubevirt/common-templates/releases/download/v0.35.0/common-templates-v0.35.0.yaml -o common-templates.yaml
+          sed -i 's/kubevirt-os-images/{{ image_ns }}/' common-templates.yaml
+          csplit --prefix 'template' \
+              --suffix '%02d.yaml' \
+              common-templates.yaml \
+              '/^---$/' '{*}'
+          
+          # Isolate the single amd64 server-small base template for Ubuntu
+          UBUNTU_BASE=$(grep -l "name: ubuntu-server-small$" template*.yaml | head -n 1)
+          
+          # 1. Debian 12 (server-small) -> iconClass: icon-debian
+          sed \
+            -e "s/value: 'ubuntu'/value: 'debian'/" \
+            -e "s/\/display-name: \"Ubuntu 20.04+ VM\"/\/display-name: \"Debian 12 Server\"/" \
+            -e "s/ubuntu-server-small/debian-12-server-small/g" \
+            -e "s/iconClass: icon-ubuntu/iconClass: icon-debian/g" \
+            -e "s/Ubuntu/Debian 12/g" \
+            $UBUNTU_BASE > debian-12.yaml
+          oc -n {{ template_ns }} apply -f debian-12.yaml
+
+          # 2. FreeBSD 15.1 (server-small) -> iconClass: icon-freebsd
+          sed \
+            -e "s/value: 'ubuntu'/value: 'freebsd-15.1'/" \
+            -e "s/\/display-name: \"Ubuntu 20.04+ VM\"/\/display-name: \"FreeBSD 15.1 Server\"/" \
+            -e "s/ubuntu-server-small/freebsd-15.1-server-small/g" \
+            -e "s/iconClass: icon-ubuntu/iconClass: icon-freebsd/g" \
+            -e "s/ubuntu/freebsd-15.1/g" \
+            -e "s/icon-freebsd-15.1/icon-freebsd/g" \
+            -e "s/Ubuntu/FreeBSD 15.1/g" \
+            -e "s/22.04\|20.04\|23.04/15.1/g" \
+            $UBUNTU_BASE > freebsd-15.1.yaml
+          oc -n {{ template_ns }} apply -f freebsd-15.1.yaml
+
+          # 3. Ubuntu 22.04 (server-small) -> iconClass: icon-ubuntu
+          sed \
+            -e "s/\/display-name: \"Ubuntu 20.04+ VM\"/\/display-name: \"Ubuntu 22.04 Server\"/" \
+            -e "s/name: ubuntu-server-small/name: ubuntu-22.04-server-small/" \
+            -e 's/chpasswd: { expire: False }/chpasswd: { expire: False }\n              timezone: Europe/Berlin\n              locale: de_DE.UTF-8\n              keyboard:\n                layout: de\n                model: pc105\n                variant: nodeadkeys/' \
+            -e "s|^        volumes:$|        accessCredentials:\n{% for pubkeyname in ([lookup('file', lookup('env','HOME') + '/.ssh/id_ed25519.pub') | trim] + additional_sshkeys | default([])) | map('regex_replace', '@|_|\.', '-') | map('split', ' ') | map(attribute=2) | list %}          - sshPublicKey:\n              propagationMethod:\n                configDrive: {}\n              source:\n                secret:\n                  secretName: pubkey-{{ pubkeyname }}\n{% endfor %}        volumes:|" \
+            -e "s|cloudInitNoCloud:|cloudInitConfigDrive:|" \
+            $UBUNTU_BASE > ubuntu-22.04.yaml
+          oc -n {{ template_ns }} apply -f ubuntu-22.04.yaml
+
+          # Isolate the single amd64 server-small base template for Fedora/openSUSE
+          FEDORA_BASE=$(grep -l "name: fedora-server-small$" template*.yaml | head -n 1)
+
+          # 4. OpenSUSE 15.6 (server-small) -> iconClass: icon-opensuse
+          sed \
+            -e "s/value: 'fedora'/value: 'opensuse-15.6'/" \
+            -e "s/\/display-name: \"Fedora VM\"/\/display-name: \"OpenSUSE 15.6 Server\"/" \
+            -e "s/name: fedora-server-small/name: opensuse-15.6-server-small/" \
+            -e "s/iconClass: icon-fedora/iconClass: icon-opensuse/g" \
+            -e "s/fedora/opensuse-15.6/g" \
+            -e "s/icon-opensuse-15.6/icon-opensuse/g" \
+            -e "s/Fedora/OpenSUSE/g" \
+            -e "s/37\|38/15.6/g" \
+            $FEDORA_BASE > opensuse-15.6.yaml
+          oc -n {{ template_ns }} apply -f opensuse-15.6.yaml
+          
+          rm -rf $WORK_DIR
+
+    - name: ensure DataVolumes exist only if missing and apply DataSources
+      shell: |
+          NS="{{ image_ns }}"
+          REG="docker://{{ local_registry }}"
+
+          # 1. Ubuntu 22.04 DataVolume
+          if ! oc get dv ubuntu-22.04 -n "$NS" >/dev/null 2>&1; then
+            cat << EOF | oc create -f -
+          apiVersion: cdi.kubevirt.io/v1beta1
+          kind: DataVolume
+          metadata:
+            name: ubuntu-22.04
+            namespace: $NS
+            annotations:
+              cdi.kubevirt.io/storage.bind.immediate.requested: 'true'
+          spec:
+            source:
+              registry:
+                url: "$REG/ubuntu-22.04-guest:latest"
+            storage:
+              resources:
+                requests:
+                  storage: 30Gi
+          EOF
+          fi
+
+          # 2. Debian 12 DataVolume
+          if ! oc get dv debian-12 -n "$NS" >/dev/null 2>&1; then
+            cat << EOF | oc create -f -
+          apiVersion: cdi.kubevirt.io/v1beta1
+          kind: DataVolume
+          metadata:
+            name: debian-12
+            namespace: $NS
+            annotations:
+              cdi.kubevirt.io/storage.bind.immediate.requested: 'true'
+          spec:
+            source:
+              registry:
+                url: "$REG/debian-12-guest:latest"
+            storage:
+              resources:
+                requests:
+                  storage: 30Gi
+          EOF
+          fi
+
+          # 3. openSUSE Leap 15.6 DataVolume
+          if ! oc get dv opensuse-15.6 -n "$NS" >/dev/null 2>&1; then
+            cat << EOF | oc create -f -
+          apiVersion: cdi.kubevirt.io/v1beta1
+          kind: DataVolume
+          metadata:
+            name: opensuse-15.6
+            namespace: $NS
+            annotations:
+              cdi.kubevirt.io/storage.bind.immediate.requested: 'true'
+          spec:
+            source:
+              registry:
+                url: "$REG/opensuse-15.6-guest:latest"
+            storage:
+              resources:
+                requests:
+                  storage: 30Gi
+          EOF
+          fi
+
+          # 4. FreeBSD 15.1 DataVolume
+          if ! oc get dv freebsd-15.1 -n "$NS" >/dev/null 2>&1; then
+            cat << EOF | oc create -f -
+          apiVersion: cdi.kubevirt.io/v1beta1
+          kind: DataVolume
+          metadata:
+            name: freebsd-15.1
+            namespace: $NS
+            annotations:
+              cdi.kubevirt.io/storage.bind.immediate.requested: 'true'
+          spec:
+            source:
+              registry:
+                url: "$REG/freebsd-15.1-guest:latest"
+            storage:
+              resources:
+                requests:
+                  storage: 30Gi
+          EOF
+          fi
+
+          # Apply clean DataSources
+          cat << EOF | oc apply -f -
+          apiVersion: cdi.kubevirt.io/v1beta1
+          kind: DataSource
+          metadata:
+            name: ubuntu
+            namespace: $NS
+          spec:
+            source:
+              pvc:
+                name: ubuntu-22.04
+                namespace: $NS
+          ---
+          apiVersion: cdi.kubevirt.io/v1beta1
+          kind: DataSource
+          metadata:
+            name: debian
+            namespace: $NS
+          spec:
+            source:
+              pvc:
+                name: debian-12
+                namespace: $NS
+          ---
+          apiVersion: cdi.kubevirt.io/v1beta1
+          kind: DataSource
+          metadata:
+            name: opensuse-15.6
+            namespace: $NS
+          spec:
+            source:
+              pvc:
+                name: opensuse-15.6
+                namespace: $NS
+          ---
+          apiVersion: cdi.kubevirt.io/v1beta1
+          kind: DataSource
+          metadata:
+            name: freebsd-15.1
+            namespace: $NS
+          spec:
+            source:
+              pvc:
+                name: freebsd-15.1
+                namespace: $NS
+          EOF

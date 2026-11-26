@@ -1,0 +1,159 @@
+# --- Ubuntu 22.04 ---
+apiVersion: cdi.kubevirt.io/v1beta1
+kind: DataVolume
+metadata:
+  name: ubuntu-22.04
+  namespace: openshift-virtualization-os-images
+spec:
+  source:
+    registry:
+      url: "docker://storm4.ocp.berlin.test:5000/openshift/release/ubuntu-22.04-guest:latest"
+  pvc:
+    accessModes:
+      - ReadWriteMany
+    storageClassName: netapp-nfs
+    resources:
+      requests:
+        storage: 30Gi
+---
+apiVersion: cdi.kubevirt.io/v1beta1
+kind: DataSource
+metadata:
+  name: ubuntu-22.04
+  namespace: openshift-virtualization-os-images
+spec:
+  source:
+    pvc:
+      name: ubuntu-22.04
+      namespace: openshift-virtualization-os-images
+---
+apiVersion: cdi.kubevirt.io/v1beta1
+kind: DataSource
+metadata:
+  name: ubuntu
+  namespace: openshift-virtualization-os-images
+spec:
+  source:
+    pvc:
+      name: ubuntu-22.04
+      namespace: openshift-virtualization-os-images
+---
+# --- Debian 12 ---
+apiVersion: cdi.kubevirt.io/v1beta1
+kind: DataVolume
+metadata:
+  name: debian-12
+  namespace: openshift-virtualization-os-images
+spec:
+  source:
+    registry:
+      url: "docker://storm4.ocp.berlin.test:5000/openshift/release/debian-12-guest:latest"
+  pvc:
+    accessModes:
+      - ReadWriteMany
+    storageClassName: netapp-nfs
+    resources:
+      requests:
+        storage: 30Gi
+---
+apiVersion: cdi.kubevirt.io/v1beta1
+kind: DataSource
+metadata:
+  name: debian-12
+  namespace: openshift-virtualization-os-images
+spec:
+  source:
+    pvc:
+      name: debian-12
+      namespace: openshift-virtualization-os-images
+---
+apiVersion: cdi.kubevirt.io/v1beta1
+kind: DataSource
+metadata:
+  name: debian12
+  namespace: openshift-virtualization-os-images
+spec:
+  source:
+    pvc:
+      name: debian-12
+      namespace: openshift-virtualization-os-images
+---
+# --- openSUSE 15.6 ---
+apiVersion: cdi.kubevirt.io/v1beta1
+kind: DataVolume
+metadata:
+  name: opensuse-15.6
+  namespace: openshift-virtualization-os-images
+spec:
+  source:
+    registry:
+      url: "docker://storm4.ocp.berlin.test:5000/openshift/release/opensuse-15.6-guest:latest"
+  pvc:
+    accessModes:
+      - ReadWriteMany
+    storageClassName: netapp-nfs
+    resources:
+      requests:
+        storage: 30Gi
+---
+apiVersion: cdi.kubevirt.io/v1beta1
+kind: DataSource
+metadata:
+  name: opensuse-15.6
+  namespace: openshift-virtualization-os-images
+spec:
+  source:
+    pvc:
+      name: opensuse-15.6
+      namespace: openshift-virtualization-os-images
+---
+apiVersion: cdi.kubevirt.io/v1beta1
+kind: DataSource
+metadata:
+  name: opensuse
+  namespace: openshift-virtualization-os-images
+spec:
+  source:
+    pvc:
+      name: opensuse-15.6
+      namespace: openshift-virtualization-os-images
+---
+# --- FreeBSD 15.1 ---
+apiVersion: cdi.kubevirt.io/v1beta1
+kind: DataVolume
+metadata:
+  name: freebsd-15.1
+  namespace: openshift-virtualization-os-images
+spec:
+  source:
+    registry:
+      url: "docker://storm4.ocp.berlin.test:5000/openshift/release/freebsd-15.1-guest:latest"
+  pvc:
+    accessModes:
+      - ReadWriteMany
+    storageClassName: netapp-nfs
+    resources:
+      requests:
+        storage: 30Gi
+---
+apiVersion: cdi.kubevirt.io/v1beta1
+kind: DataSource
+metadata:
+  name: freebsd-15.1
+  namespace: openshift-virtualization-os-images
+spec:
+  source:
+    pvc:
+      name: freebsd-15.1
+      namespace: openshift-virtualization-os-images
+---
+apiVersion: cdi.kubevirt.io/v1beta1
+kind: DataSource
+metadata:
+  name: freebsd
+  namespace: openshift-virtualization-os-images
+spec:
+  source:
+    pvc:
+      name: freebsd-15.1
+      namespace: openshift-virtualization-os-images
