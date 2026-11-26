@@ -25,6 +25,8 @@ certs/
 day2/htpasswd
 
 # Temp Stuff und co.
+mirror-registry-amd64.tar.gz
+mirror-registry
 data/
 installer/
 day2/virtualization/images/
