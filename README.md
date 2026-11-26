@@ -2109,8 +2109,6 @@ To discover and migrate source VMs, register the external VMware vSphere environ
 * **VDDK Image:** Cluster-accessible init image path (We got a local one on my Fedora - Downloads/vmware-vddk) - see step2!)
 * **Fingerprint:** SHA-1 certificate thumbprint of the ESXi/vCenter host (if self-signed / untrusted TLS)
 
-![Forklift Providers](images/providers.png)
-
 #### Step2: VDDK File
 * **Directory:** /var/poc-berlin/day2/virtualization/iso
 * **File1:** VMware-vix-disklib-8.0.3-23950268.x86_64.tar.gz
