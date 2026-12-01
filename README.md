@@ -1,4 +1,4 @@
-# Airgapped Environment OpenShift PoC
+# Airgapped Environment OpenShift Virtualization PoC
 
 > **Public repository / dedicated PoC environment**
 >
