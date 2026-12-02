@@ -757,19 +757,18 @@ Example:
 
 ### Image Mirror with oc-mirror OCP4
 
-First time to replicate!
 ```text
 #oc-mirror \
   -c /var/poc-berlin/imageset-oc-mirror-config.yaml \
   --workspace file:///var/poc-berlin/workspace \
   --authfile /var/poc-berlin/auth.json \
+  --retry-times 10 --parallel-images 8 --parallel-layers 8 \
   --dest-tls-verify=false \
   docker://quay.ocp.berlin.test:8447/openshift/release --v2
 ```
 ### Image Mirror with oc-mirror OCP5(!)  
 OpenShift5 has its own IDMS File to push these images into its own 
 
-First time to replicate!
 ```text
 #oc-mirror -c /var/poc-berlin/imageset-ocp-5.0.yaml \
   --workspace file:///var/poc-berlin/workspace-5.0 \
