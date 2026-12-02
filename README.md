@@ -755,7 +755,7 @@ Example:
 #oc-mirror --v2 list operators --catalog=registry.redhat.io/redhat/redhat-operator-index:v4.22 | grep -E 'cluster-logging|advanced-cluster-management|multicluster-engine|node-healthcheck|fence-agents|self-node'
 ```
 
-### Image Mirror with oc-mirror
+### Image Mirror with oc-mirror OCP4
 
 First time to replicate!
 ```text
@@ -764,8 +764,18 @@ First time to replicate!
   --workspace file:///var/poc-berlin/workspace \
   --authfile /var/poc-berlin/auth.json \
   --dest-tls-verify=false \
-  docker://storm4.ocp.berlin.test:5000/openshift/release \
-  --v2
+  docker://quay.ocp.berlin.test:8447/openshift/release --v2
+```
+### Image Mirror with oc-mirror OCP5(!)  
+OpenShift5 has its own IDMS File to push these images into its own 
+
+First time to replicate!
+```text
+#oc-mirror -c /var/poc-berlin/imageset-ocp-5.0.yaml \
+  --workspace file:///var/poc-berlin/workspace-5.0 \
+  --authfile /var/poc-berlin/auth.json --dest-tls-verify=false \
+  --retry-times 10 --parallel-images 8 --parallel-layers 8 \
+  docker://quay.ocp.berlin.test:8447/openshift/release --v2
 ```
 
 ### Check Manifests in the Image Workspace
@@ -786,7 +796,7 @@ In the case errors happen - change parallel-images & parallel-layers to 1 or 2.
   --retry-times 10 \
   --parallel-images 8 \
   --parallel-layers 8 \
-  docker://storm4.ocp.berlin.test:5000/openshift/release
+  docker://quay.ocp.berlin.test:8447/openshift/release
   --v2
 ```
 
@@ -856,7 +866,7 @@ Mirror external Bastion Host! Maybe the NAME is gonna change!
   --retry-times 10 \
   --parallel-images 2 \
   --parallel-layers 2 \
-  docker://storm4.ocp.berlin.test:5000/openshift/release \
+  docker://quay.ocp.berlin.test:8447/openshift/release \
   --v2
 ```
 ## Optional: How to delete old images with oc-mirror! 
@@ -876,7 +886,7 @@ delete:
     - name: docker.io/library/busybox:latest
 
 Then, generate the Delete Manifest:
-oc-mirror delete -c delete-config.yaml --workspace file:///var/poc-berlin/workspace --v2 --generate docker://storm4.ocp.berlin.test:5000/openshift/release
+oc-mirror delete -c delete-config.yaml --workspace file:///var/poc-berlin/workspace --v2 --generate docker://quay.ocp.berlin.test:8447/openshift/release
 ```
 
 # Installing OpenShift
