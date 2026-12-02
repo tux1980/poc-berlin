@@ -700,7 +700,7 @@ Start Container Image/Registry airgapped!
 
 #### Up and running?
 ```text
-#curl -vk https://storm4.ocp.berlin.test:5000
+#curl -vk https://quay.ocp.berlin.test:8447
 ```
 
 #### Disable Default Catalog sources to make sure nothing runs via the deafaults!
@@ -710,13 +710,13 @@ Start Container Image/Registry airgapped!
 
 #### Further Tests!
 ```text
-#curl -k https://storm4.ocp.berlin.test:5000/v2/_catalog | jq .
-#curl -k https://storm4.ocp.berlin.test:5000/v2/openshift/release/openshift/release-images/tags/list | jq .
+#curl -k https://quay.ocp.berlin.test:8447/v2/_catalog | jq .
+#curl -k https://quay.ocp.berlin.test:8447/v2/openshift/release/openshift/release-images/tags/list | jq .
 ```
 
 #### Pull Test
 ```text
-#podman pull --tls-verify=false storm4.ocp.berlin.test:5000/openshift/release/openshift/release-images:4.22.10-x86_64
+#podman pull --tls-verify=false quay.ocp.berlin.test:8447/openshift/release/openshift/release-images:4.22.10-x86_64
 ```
 
 #### Memory Check in /var
@@ -807,7 +807,7 @@ Find out the latest 3 tags of an image you want to pull in the offline registry:
 ```
 Than you can download a single Image with "oc image" - means with the original OpenShift Command Line Tool
 ```text
-#oc image mirror registry.redhat.io/cert-manager/cert-manager-operator-rhel9:v1.20.1 storm4.ocp.berlin.test:5000/openshift/release/cert-manager/cert-manager-operator-rhel9:v1.20.1 --insecure=true
+#oc image mirror registry.redhat.io/cert-manager/cert-manager-operator-rhel9:v1.20.1 quay.ocp.berlin.test:8447/openshift/release/cert-manager/cert-manager-operator-rhel9:v1.20.1 --insecure=true
 ```
 ### Sync new Sources
 Sync the new Sources & catalogs AFTER doing oc-mirror - all manifest are getting created automatically in:  
@@ -925,7 +925,7 @@ printf '%s\n' '[PULL_SECRET from console.redhat.com]' > /var/poc-berlin/auth.jso
 
 #### 4. Login PoC Offline Registry: Give auth file to local Registry
 ```text
-#podman login storm4.ocp.berlin.test:5000 --tls-verify=false --authfile /var/poc-berlin/auth.json
+#podman login quay.ocp.berlin.test:8447 --tls-verify=false --authfile /var/poc-berlin/auth.json
 ```
 #### 5. Fixing the environment variables 
 
@@ -948,7 +948,7 @@ export KUBECONFIG=/var/poc-berlin/installer/auth/kubeconfig
 #### 1. Create install-config.yaml (/var/poc-berlin)
 
 This mirrors all default domains (quay.io and registry.redhat.io) exclusively to your local
-registry (storm4.ocp.berlin.test:5000)
+registry (quay.ocp.berlin.test:8447)
 ```text
 Remark:
 Actually the install-config is accommodated in the /var/poc-berlin/ directory - we just copy them to the "installer" Directory since those files just temporay in this directory (the installer directory)
@@ -1143,7 +1143,7 @@ A inline Python script then scans the manifest to extract and list all required 
 
 ### Test - is image we need there?
 ```text
-#oc adm release info storm4.ocp.berlin.test:5000/openshift/release/openshift/release-images:4.22.12-x86_64 --insecure=true
+#oc adm release info quay.ocp.berlin.test:8447/openshift/release/openshift/release-images:4.22.12-x86_64 --insecure=true
 ```
 
 ### DNS-check against the DNS Resolver
@@ -1399,22 +1399,22 @@ First - check out the latest Trident Version available - externally to mirror it
 #curl -s "https://quay.io/api/v1/repository/netapp/trident-operator/tag/" | jq -r '.tags[].name' | sort -V
 
 Second - check out if already available on the internal private Registry!
-#podman inspect storm4.ocp.berlin.test:5000/openshift/release/netapp/trident-operator:26.06.1
+#podman inspect quay.ocp.berlin.test:8447/openshift/release/netapp/trident-operator:26.06.1
 
 If not there:
 #podman pull quay.io/netapp/trident-operator:26.06.1
-#podman tag quay.io/netapp/trident-operator:26.06.1 storm4.ocp.berlin.test:5000/openshift/release/netapp/trident-operator:26.06.1
-#podman push --tls-verify=false storm4.ocp.berlin.test:5000/openshift/release/netapp/trident-operator:26.06.1
+#podman tag quay.io/netapp/trident-operator:26.06.1 quay.ocp.berlin.test:8447/openshift/release/netapp/trident-operator:26.06.1
+#podman push --tls-verify=false quay.ocp.berlin.test:8447/openshift/release/netapp/trident-operator:26.06.1
 ```
 #### Check Out the Trident Orchestrator CR  
 ```text
-#podman inspect storm4.ocp.berlin.test:5000/openshift/release/netapp/trident:26.06.1
+#podman inspect quay.ocp.berlin.test:8447/openshift/release/netapp/trident:26.06.1
 #curl -s "https://quay.io/api/v1/repository/netapp/trident/tag/" | jq -r '.tags[].name' | sort -V
 
 If not there:
 #podman pull quay.io/netapp/trident:26.06.1  
-#podman tag quay.io/netapp/trident:26.06.1 storm4.ocp.berlin.test:5000/openshift/release/netapp/trident:26.06.1
-#podman push --tls-verify=false storm4.ocp.berlin.test:5000/openshift/release/netapp/trident:26.06.1
+#podman tag quay.io/netapp/trident:26.06.1 quay.ocp.berlin.test:8447/openshift/release/netapp/trident:26.06.1
+#podman push --tls-verify=false quay.ocp.berlin.test:8447/openshift/release/netapp/trident:26.06.1
 ```
 #### Install Trident Operator manuelly
 Sidecars Requirments:  
@@ -1444,10 +1444,10 @@ Step2:
 Afterwards change the tag in the yaml Manifest "trident-create-operator-and-orchestretor.yaml" in the day2 directory.
 ```text
 Section Operator Deployment:
-image: storm4.ocp.berlin.test:5000/openshift/release/netapp/trident-operator:27.09.3
+image: quay.ocp.berlin.test:8447/openshift/release/netapp/trident-operator:27.09.3
 
 Section TridentOrchestrator:
-tridentImage: storm4.ocp.berlin.test:5000/openshift/release/netapp/trident:27.09.3
+tridentImage: quay.ocp.berlin.test:8447/openshift/release/netapp/trident:27.09.3
 ```
 
 Step3:  
@@ -1719,7 +1719,7 @@ Apply UpdateService Yaml Manifest generated by OC Mirror:
 #oc apply -n openshift-update-service -f workspace/working-dir/cluster-resources/updateService.yaml
 
 Fix registry credentials (required if mirror registry allows unauthenticated reads)
-#oc get secret update-service-oc-mirror-pull-secret -n openshift-update-service -o jsonpath='{.data.\.dockerconfigjson}' | base64 -d | jq 'del(.auths["storm4.ocp.berlin.test:5000"])' > /tmp/no-storm4-auth.json
+#oc get secret update-service-oc-mirror-pull-secret -n openshift-update-service -o jsonpath='{.data.\.dockerconfigjson}' | base64 -d | jq 'del(.auths["quay.ocp.berlin.test:8447"])' > /tmp/no-storm4-auth.json
 #oc set data secret/update-service-oc-mirror-pull-secret -n openshift-update-service --from-file=.dockerconfigjson=/tmp/no-storm4-auth.json
 #oc rollout restart deployment/update-service-oc-mirror -n openshift-update-service
 
@@ -1765,16 +1765,16 @@ Directory:
 
 ### Step2: Build and Push Containerdisks to local Registry
 Build and Push Containerdisks to storm4:5000  
-Execute the Script - It handles validation, building, pushing to storm4.ocp.berlin.test:5000, and automatic cleanup.  
+Execute the Script - It handles validation, building, pushing to quay.ocp.berlin.test:8447, and automatic cleanup.  
 ```text
 If not, log yourself into the registry!
-#podman login --tls-verify=false storm4.ocp.berlin.test:5000
+#podman login --tls-verify=false quay.ocp.berlin.test:8447
 
 Directory:
 /var/poc-berlin/day2/virtualization/scripts/01-build-push-containerdisks.sh
 Execute this Script and test if the images are in the local registry &
 look put for the "guest" Images for rhel8, rhel9 & rhel10
-#podman search storm4.ocp.berlin.test:5000/openshift/release/rhel --tls-verify=false
+#podman search quay.ocp.berlin.test:8447/openshift/release/rhel --tls-verify=false
 
 If you already built or pulled these images locally, check local storage directly with standard podman inspect
 #podman images | grep -E "rhel8-guest|rhel9-guest|rhel10-guest"
@@ -1897,7 +1897,7 @@ Directory with the Script:
 ./var/poc-berlin/day2/virtualization/scripts/01-build-push-community-images.sh
 ```text
 Check - Look out for the Community Images:
-#podman images | grep "storm4.ocp.berlin.test:5000/openshift/release"
+#podman images | grep "quay.ocp.berlin.test:8447/openshift/release"
 ```
 
 ### Step2: Execute the Ansible Playbook for creating the Community Templates
@@ -2005,7 +2005,7 @@ Build & Push the Images in the local Registry (Be aware: I removed Auth. Variabl
 
 Step2:
 Check that the local registry has received the images and the local storage directories are populated
-#podman images | grep "storm4.ocp.berlin.test:5000/openshift/release/win"
+#podman images | grep "quay.ocp.berlin.test:8447/openshift/release/win"
 #ls -la /var/poc-berlin/day2/virtualization/images/win*
 
 Step3:
@@ -2129,20 +2129,20 @@ To discover and migrate source VMs, register the external VMware vSphere environ
 Create and Build the VVDK File:
 ```text
 Build VDDK File:
-#podman build --no-cache -t storm4.ocp.berlin.test:5000/openshift-mtv/vddk:v2 -f Dockerfile .
+#podman build --no-cache -t quay.ocp.berlin.test:8447/openshift-mtv/vddk:v2 -f Dockerfile .
 
 Test VDDK Image:
-#podman run --rm storm4.ocp.berlin.test:5000/openshift-mtv/vddk:v2
+#podman run --rm quay.ocp.berlin.test:8447/openshift-mtv/vddk:v2
 You should see:
 Starting VDDK copy to /opt...
 VDDK copy completed successfully.
 lrwxrwxrwx ... /opt/vmware-vix-disklib-distrib/lib64/libvixDiskLib.so -> libvixDiskLib.so.8
 
 Push VDDK Image into our offline registry:
-#podman push --tls-verify=false storm4.ocp.berlin.test:5000/openshift-mtv/vddk:v2
+#podman push --tls-verify=false quay.ocp.berlin.test:8447/openshift-mtv/vddk:v2
 
 Put the Image URL via the UI into the "vsphere provider" (VDDK Setting):
-storm4.ocp.berlin.test:5000/openshift-mtv/vddk:v2
+quay.ocp.berlin.test:8447/openshift-mtv/vddk:v2
 ```
 
 #### Step3: Create Network Plan & Storage Plan
