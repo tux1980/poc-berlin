@@ -1,0 +1,9 @@
+apiVersion: config.openshift.io/v1
+kind: ImageDigestMirrorSet
+metadata:
+  name: idms-release-5-0
+spec:
+  imageDigestMirrors:
+    - source: quay.io/openshift-release-dev/ocp-v5.0-art-dev
+      mirrors:
+        - quay.ocp.berlin.test:8447/openshift/release/openshift/release

@@ -1,0 +1,2 @@
+NAME                   DATA   AGE
+default-ingress-cert   1      46d

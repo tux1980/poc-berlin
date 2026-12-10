@@ -1,5 +1,6 @@
 # Workspace ignorieren - cluster-resources explizit zulassen
 workspace/*
+workspace-5.0/*
 #workspace/working-dir/
 #workspace/working-dir/cluster-resources/
 
