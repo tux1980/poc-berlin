@@ -1752,6 +1752,100 @@ The following step creates two additional RHEL 9 virtual machines which can be u
 
 For this purpose, we have to get RHEL9 & RHEL10 templates/Images to our offline env. The goal is to keep the original RHEL 9 template unchanged and just attach a boot source to it! We need these PVC's / DV's in our Namespace "openshift-virtualization-os-images"!
 
+### Step0: Be ware with the Cert Trap and CDI (Container-Data-Importer)
+In an air-gapped OpenShift environment, Containerized Data Importer (CDI) spawns temporary `importer` and `importer-prime` pods that pull VM boot source images directly from the internal Quay registry over HTTPS. While the cluster's `image.config.openshift.io/cluster` (`additionalTrustedCA`) allows CRI-O on the worker nodes to pull container images, the "Go-based HTTP client" inside the CDI importer pods **DOES NOT inherit CRI-O's trust store** and will fail with e.g. `x509: certificate signed by unknown authority`. To establish end-to-end TLS trust the registry CA must be configured in two places: 
+* In the cluster-wide `proxy` (`trustedCA`) so `CDIConfig` injects the bundle into all importer pods
+* In `image.config` (`additionalTrustedCA`) so worker nodes can pull the underlying container images.
+
+---
+
+#### Part 1: Custom CA for CDI Importer & `importer-prime` Pods
+
+##### Step1: Check if a global trusted CA is already configured
+```text
+Check cluster proxy configuration:
+#oc get proxy.config.openshift.io/cluster -o jsonpath='{.spec.trustedCA}{"\n"}'
+```
+
+##### Step2: Inspect certificates currently inside the `custom-ca` bundle
+```text
+Extract and list subject/issuer of all certificates in custom-ca:
+#oc -n openshift-config extract configmap/custom-ca --to=/tmp/check-custom-ca --confirm && openssl crl2pkcs7 -nocrl -certfile /tmp/check-custom-ca/ca-bundle.crt | openssl pkcs7 -print_certs -noout && rm -rf /tmp/check-custom-ca
+```
+
+##### Step3: Create `custom-ca` if it does not(!) exist yet (from Step1)
+```text
+Directory Certificates:
+/var/poc-berlin/certs/
+- domain.crt
+- quay.crt
+
+Create bundle, ConfigMap, and patch cluster proxy:
+#cat /var/poc-berlin/certs/domain.crt /var/poc-berlin/certs/quay.crt > /tmp/ca-bundle.crt && oc -n openshift-config create configmap custom-ca --from-file=ca-bundle.crt=/tmp/ca-bundle.crt && oc patch proxy.config.openshift.io/cluster --type=merge -p '{"spec":{"trustedCA":{"name":"custom-ca"}}}' && rm -f /tmp/ca-bundle.crt
+```
+
+##### Step4: Append Quay CA certificate if `custom-ca` already exists
+```text
+Append quay.crt to existing ca-bundle.crt and apply:
+#oc -n openshift-config get configmap custom-ca -o jsonpath='{.data.ca-bundle\.crt}' > /tmp/new-ca-bundle.crt && printf "\n" >> /tmp/new-ca-bundle.crt && cat /var/poc-berlin/certs/quay.crt >> /tmp/new-ca-bundle.crt && oc -n openshift-config create configmap custom-ca --from-file=ca-bundle.crt=/tmp/new-ca-bundle.crt --dry-run=client -o yaml | oc apply -f - && rm -f /tmp/new-ca-bundle.crt
+```
+
+##### Step5: Verify if CDI Importer picked up the CA certificate
+```text
+Check CDIConfig status for importProxy:
+#oc get cdiconfig config -o jsonpath='{.status.importProxy}{"\n"}'
+```
+
+##### Step6: Patch cluster proxy if `CDIConfig` does not show the trusted CA yet
+```text
+Ensure proxy points to custom-ca:
+#oc patch proxy.config.openshift.io/cluster --type=merge -p '{"spec":{"trustedCA":{"name":"custom-ca"}}}'
+```
+
+##### Step7 (Optional): Append default Ingress CA to `custom-ca` bundle
+```text
+Include default-ingress-cert in ca-bundle.crt if not already present:
+#oc -n openshift-config-managed get configmap default-ingress-cert -o jsonpath='{.data.ca-bundle\.crt}' > /tmp/ingress-ca.crt && oc -n openshift-config get configmap custom-ca -o jsonpath='{.data.ca-bundle\.crt}' > /tmp/new-ca-bundle.crt && (grep -Fq -f /tmp/ingress-ca.crt /tmp/new-ca-bundle.crt || (printf "\n" >> /tmp/new-ca-bundle.crt && cat /tmp/ingress-ca.crt >> /tmp/new-ca-bundle.crt)) && oc -n openshift-config create configmap custom-ca --from-file=ca-bundle.crt=/tmp/new-ca-bundle.crt --dry-run=client -o yaml | oc apply -f - && rm -f /tmp/ingress-ca.crt /tmp/new-ca-bundle.crt
+```
+
+---
+
+#### Part 2: Worker Nodes (CRI-O) Image Pull Trust
+
+##### Step1: Check `image.config.openshift.io/cluster` for `additionalTrustedCA`
+```text
+Inspect full image config or check trusted CA name directly:
+#oc get image.config.openshift.io/cluster -o yaml
+#oc get image.config.openshift.io/cluster -o jsonpath='{.spec.additionalTrustedCA.name}{"\n"}'
+```
+
+##### Step2: Verify registry certificates in `combined-registry-cas`
+```text
+List all registry CA keys in openshift-virtualization-os-images:
+#oc -n openshift-virtualization-os-images get configmap combined-registry-cas -o go-template='{{range $k, $v := .data}}{{$k}}{{"\n"}}{{end}}'
+```
+
+##### Step3: Sync `combined-registry-cas` into `openshift-virtualization-os-images`
+```text
+Copy ConfigMap from openshift-config and strip cluster-specific metadata fields:
+#oc -n openshift-config get configmap combined-registry-cas -o yaml \
+  | sed '/namespace:/d; /uid:/d; /resourceVersion:/d; /creationTimestamp:/d' \
+  | oc -n openshift-virtualization-os-images apply -f -
+configmap/combined-registry-cas created
+```
+
+#### Optional: Emergency / Troubleshooting: Missing Quay Certificate in `combined-registry-cas!
+```text
+1. Verify which certificate belongs to which hostname (Subject & SAN):
+#for cert in domain.crt quay.crt; do echo "=== $cert ==="; openssl x509 -in "/var/poc-berlin/certs/$cert" -noout -subject -ext subjectAltName; done
+
+2. Add quay.ocp.berlin.test:8447 certificate to openshift-config:
+#oc -n openshift-config create configmap combined-registry-cas --from-file=quay.ocp.berlin.test..8447=/var/poc-berlin/certs/quay.crt --dry-run=client -o yaml | oc patch configmap combined-registry-cas -n openshift-config --type=merge -p "$(cat -)"
+
+3. Add quay.ocp.berlin.test:8447 certificate to openshift-virtualization-os-images:
+#oc -n openshift-virtualization-os-images create configmap combined-registry-cas --from-file=quay.ocp.berlin.test..8447=/var/poc-berlin/certs/quay.crt --dry-run=client -o yaml | oc patch configmap combined-registry-cas -n openshift-virtualization-os-images --type=merge -p "$(cat -)"
+```
+
 ### Step1: Download Images for RHEL8/9/10
 Download images for RHEL8/9/10 from Download Area https://access.redhat.com/downloads/content/rhel
 ```text
